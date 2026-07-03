@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOCKBOX — Escape Room in a Box</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Share+Tech+Mono&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #09090e; --gold: #c8a96e; --text: #f0ede8;
+    --muted: rgba(240,237,232,0.38);
+    --mono: 'Share Tech Mono', 'Courier New', monospace;
+    --serif: 'EB Garamond', Georgia, serif;
+  }
+  html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); }
+
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 52px 22px 80px; max-width: 620px; margin: 0 auto; animation: fadeIn 0.45s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* LANDING */
+  #page-landing { display: none; align-items: center; justify-content: center; min-height: 100vh; position: relative; background: radial-gradient(ellipse at 50% 58%, #1b1407 0%, #09090e 65%); }
+  #page-landing.active { display: flex; animation: fadeIn 0.6s ease; }
+  .landing-noise { position: absolute; inset: 0; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"); opacity: 0.7; }
+  .landing-inner { text-align: center; z-index: 1; padding: 0 20px; }
+  .landing-eyebrow { letter-spacing: 0.32em; font-size: 11px; color: rgba(200,169,110,0.55); margin-bottom: 18px; }
+  .landing-title { font-family: var(--serif); font-size: clamp(72px,14vw,150px); line-height: 1; letter-spacing: -0.02em; margin-bottom: 14px; font-weight: 400; }
+  .landing-title span { color: var(--gold); }
+  .landing-sub { color: var(--muted); margin-bottom: 52px; letter-spacing: 0.1em; font-style: italic; font-family: var(--serif); font-size: 17px; }
+  .corner-tag { position: absolute; bottom: 22px; right: 26px; font-size: 10px; letter-spacing: 0.28em; color: rgba(255,255,255,0.16); }
+
+  /* SHARED */
+  .page-header { text-align: center; margin-bottom: 34px; }
+  .eyebrow { letter-spacing: 0.3em; font-size: 10px; color: rgba(200,169,110,0.6); margin-bottom: 10px; }
+  .page-title { font-family: var(--serif); font-size: clamp(26px,5vw,42px); font-weight: 400; margin-bottom: 10px; }
+  .page-sub { color: var(--muted); font-size: 13px; letter-spacing: 0.05em; }
+  .btn-gold { background: var(--gold); color: #0a0a0a; border: none; border-radius: 8px; cursor: pointer; font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: 0.22em; padding: 15px 36px; transition: opacity 0.18s, transform 0.12s, box-shadow 0.2s; }
+  .btn-gold:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(200,169,110,0.25); }
+  .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 32px 28px; width: 100%; max-width: 420px; }
+  .field-label { display: block; font-size: 10px; letter-spacing: 0.28em; color: rgba(200,169,110,0.68); margin-bottom: 8px; }
+  .field-input { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 15px; padding: 13px 15px; outline: none; transition: border-color 0.2s; }
+  .field-input:focus { border-color: rgba(200,169,110,0.5); }
+  .field-error { color: #ff6b6b; font-size: 12px; margin-top: 10px; min-height: 18px; }
+  .spacer-sm { height: 18px; }
+
+  /* ROOM banner on register page */
+  .room-banner { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; padding: 18px 20px; border-radius: 12px; border: 1px solid rgba(200,169,110,0.35); background: rgba(200,169,110,0.05); width: 100%; max-width: 420px; }
+  .room-banner-name { font-family: var(--serif); font-size: 19px; color: var(--gold); margin-bottom: 3px; }
+  .room-banner-tag { font-size: 11px; color: rgba(255,255,255,0.35); line-height: 1.5; }
+
+  /* GAME */
+  .game-top { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.07); margin-bottom: 30px; }
+  .game-chip { font-size: 12px; color: rgba(255,255,255,0.42); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .progress-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; transition: all 0.3s; }
+  .dot.current { transform: scale(1.35); }
+  .puzzle-label { font-size: 10px; letter-spacing: 0.32em; color: rgba(255,255,255,0.26); margin-bottom: 20px; }
+  .q-card { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 40px 28px; margin-bottom: 16px; transition: border-color 0.25s, box-shadow 0.25s; }
+  .q-card.correct { border-color: #00ff88; box-shadow: 0 0 40px rgba(0,255,136,0.12); }
+  .q-card.wrong { border-color: #ff4444; box-shadow: 0 0 36px rgba(255,68,68,0.11); animation: shake 0.35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .q-text { font-family: var(--serif); font-size: clamp(18px,3.2vw,23px); line-height: 1.65; text-align: center; }
+  .ans-input { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; color: var(--text); font-family: var(--mono); font-size: 18px; padding: 15px 16px; outline: none; text-align: center; letter-spacing: 0.1em; transition: border-color 0.25s; margin-bottom: 10px; }
+  .ans-input:focus { border-color: rgba(200,169,110,0.4); }
+  .ans-input.correct { border-color: #00ff88; }
+  .ans-input.wrong { border-color: #ff4444; }
+  .feedback-row { height: 20px; text-align: center; font-size: 13px; margin-bottom: 8px; }
+  .fb-wrong { color: #ff6b6b; }
+  .fb-correct { color: #00ff88; }
+
+  /* FINISH */
+  #page-finish { justify-content: center; text-align: center; }
+  .finish-icon { font-size: 72px; margin-bottom: 18px; }
+  .finish-title { font-family: var(--serif); font-size: clamp(36px,7vw,56px); color: var(--gold); margin-bottom: 10px; }
+  .finish-sub { color: var(--muted); font-size: 13px; margin-bottom: 38px; }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="page-landing" class="page">
+  <div class="landing-noise"></div>
+  <div class="landing-inner">
+    <div class="landing-eyebrow">⬡ ESCAPE ROOM IN A BOX ⬡</div>
+    <h1 class="landing-title">LOCK<span>BOX</span></h1>
+    <p class="landing-sub">Your mind is the only key.</p>
+    <button class="btn-gold" onclick="goToRegister()">ENTER THE VAULT</button>
+  </div>
+  <div class="corner-tag">SCAN · SOLVE · ESCAPE</div>
+</div>
+
+<!-- REGISTRATION -->
+<div id="page-register" class="page">
+  <div class="page-header">
+    <div class="eyebrow">TEAM REGISTRATION</div>
+    <h2 class="page-title">The Midnight Vault</h2>
+  </div>
+  <div class="room-banner">
+    <span style="font-size:36px">🕛</span>
+    <div>
+      <div class="room-banner-name">The Midnight Vault</div>
+      <div class="room-banner-tag">A murder at midnight. The vault knows who did it. Solve 5 puzzles to escape.</div>
+    </div>
+  </div>
+  <div class="card">
+    <label class="field-label">Team Name</label>
+    <input class="field-input" id="inp-team" placeholder="e.g. The Midnight Crew" onkeydown="if(event.key==='Enter')startGame()">
+    <div id="reg-error" class="field-error"></div>
+    <div class="spacer-sm"></div>
+    <button class="btn-gold" style="width:100%" onclick="startGame()">START →</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="page-game" class="page">
+  <div class="game-top">
+    <div class="game-chip" id="g-team">👥 Team</div>
+    <div class="game-chip">🕛 The Midnight Vault</div>
+  </div>
+  <div class="progress-row" id="g-dots"></div>
+  <div class="puzzle-label" id="g-label">PUZZLE 1 / 5</div>
+  <div class="q-card" id="g-qcard"><div class="q-text" id="g-question"></div></div>
+  <input class="ans-input" id="g-answer" placeholder="Type your answer..." autocomplete="off"
+    oninput="clearFb()" onkeydown="if(event.key==='Enter')checkAnswer()">
+  <div class="feedback-row" id="g-feedback"></div>
+  <button class="btn-gold" onclick="checkAnswer()">SUBMIT ANSWER</button>
+</div>
+
+<!-- FINISH -->
+<div id="page-finish" class="page">
+  <div class="finish-icon">🎉</div>
+  <div class="eyebrow">CONGRATULATIONS</div>
+  <div class="finish-title">You Escaped!</div>
+  <div class="finish-sub" id="f-sub"></div>
+</div>
+
+<script>
+const ROOM = {
+  id: "midnight",
+  name: "The Midnight Vault",
+  puzzles: [
+    { q: "The vault door is locked. Somewhere in your box is a 4-digit password. What is the password?", a: "1234" },
+    { q: "A body was found inside the vault. The clues in your box point to one name. Who is the killer?", a: "butler" },
+    { q: "The killer left a weapon behind. Examine the evidence card — what weapon was used?", a: "knife" },
+    { q: "The victim scratched a word onto the floor before dying. Decode it. What does it say?", a: "betrayed" },
+    { q: "FINAL LOCK: The vault asks one last question — 'Who opens me at midnight?' Enter the name found on the golden key.", a: "warden" }
+  ]
+};
+
+const PAGES = ["landing","register","game","finish"];
+function goTo(id) {
+  PAGES.forEach(p => { const el=document.getElementById("page-"+p); if(el) el.classList.toggle("active",p===id); });
+}
+goTo("landing");
+
+function goToRegister() {
+  goTo("register");
+  setTimeout(()=>document.getElementById("inp-team").focus(), 150);
+}
+
+// ── GAME ────────────────────────────────────────────
+let gTeam = "", gCur = 0, gLocked = false;
+
+function startGame() {
+  const team = document.getElementById("inp-team").value.trim();
+  if(!team){ document.getElementById("reg-error").textContent="Please enter your team name."; return; }
+  gTeam = team; gCur = 0; gLocked = false;
+  document.getElementById("g-team").textContent = "👥 " + team;
+  renderPuzzle();
+  goTo("game");
+  setTimeout(()=>document.getElementById("g-answer").focus(), 100);
+}
+
+function renderPuzzle() {
+  const p = ROOM.puzzles[gCur];
+  document.getElementById("g-label").textContent = "PUZZLE " + (gCur+1) + " / " + ROOM.puzzles.length;
+  document.getElementById("g-question").textContent = p.q;
+  document.getElementById("g-answer").value = "";
+  document.getElementById("g-answer").className = "ans-input";
+  document.getElementById("g-qcard").className = "q-card";
+  document.getElementById("g-feedback").textContent = "";
+  gLocked = false;
+  document.getElementById("g-dots").innerHTML = ROOM.puzzles.map((_,i)=>{
+    const bg = i<gCur ? "#c8a96e" : i===gCur ? "#c8a96eaa" : "rgba(255,255,255,0.15)";
+    return `<div class="dot${i===gCur?" current":""}" style="background:${bg}"></div>`;
+  }).join("");
+  setTimeout(()=>document.getElementById("g-answer").focus(), 50);
+}
+
+function checkAnswer() {
+  if(gLocked) return;
+  const val = document.getElementById("g-answer").value.trim().toLowerCase();
+  const ok = val === ROOM.puzzles[gCur].a.toLowerCase();
+  if(ok) {
+    gLocked = true;
+    document.getElementById("g-qcard").className = "q-card correct";
+    document.getElementById("g-answer").className = "ans-input correct";
+    document.getElementById("g-feedback").innerHTML = `<span class="fb-correct">✓ Correct! Loading next puzzle...</span>`;
+    setTimeout(()=>{
+      const next = gCur+1;
+      if(next >= ROOM.puzzles.length){ finishGame(); }
+      else { gCur = next; renderPuzzle(); }
+    }, 900);
+  } else {
+    document.getElementById("g-qcard").className = "q-card wrong";
+    document.getElementById("g-answer").className = "ans-input wrong";
+    document.getElementById("g-feedback").innerHTML = `<span class="fb-wrong">✗ Wrong answer. Try again.</span>`;
+    setTimeout(()=>{
+      document.getElementById("g-qcard").className = "q-card";
+      document.getElementById("g-answer").className = "ans-input";
+      document.getElementById("g-feedback").textContent = "";
+    }, 700);
+  }
+}
+
+function clearFb() {
+  document.getElementById("g-qcard").className = "q-card";
+  document.getElementById("g-answer").className = "ans-input";
+  document.getElementById("g-feedback").textContent = "";
+}
+
+function finishGame() {
+  document.getElementById("f-sub").textContent = gTeam + " has escaped The Midnight Vault!";
+  goTo("finish");
+}
+
+</script>
+</body>
+</html>
